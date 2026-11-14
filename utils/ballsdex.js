@@ -2097,8 +2097,8 @@ async function sendDueSyncReminders() {
 const FAST_SYNC_COOLDOWN_MS = 30 * 60 * 1000;
 const FAST_SYNC_RETRY_MS = 5 * 60 * 1000; // after a file that didn't match the account
 const FAST_PENDING_MS = 15 * 60 * 1000;
-const FAST_SYNC_MAX_ROWS = 400000;
-const FAST_SYNC_MAX_CHARS = 16 * 1024 * 1024;
+const FAST_SYNC_MAX_ROWS = 600000;
+const FAST_SYNC_MAX_CHARS = 50 * 1024 * 1024;
 const FAST_SYNC_SAMPLES = 12;
 const FILE_CHECK_SAMPLES = 10; // per ball, when a collector claim rests on Fast Sync data
 const FAST_SYNC_FILE = /^collection-(\d{17,20})-(\d{4})(\d{2})(\d{2})\.json$/i;

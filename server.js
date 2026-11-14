@@ -77,7 +77,7 @@ const DEX_SETTINGS_PATH = /^\/api\/users\/\d{17,20}\/admin\/dexes\/(update|delet
 const dexSettingsJson = jsonBody("16kb");
 // Fast Sync: the whole export file
 const FAST_SYNC_BODY_PATH = /^\/api\/users\/\d{17,20}\/ballsdex\/fast-sync$/;
-const fastSyncJson = jsonBody("17mb");
+const fastSyncJson = jsonBody("52mb");
 app.use((req, res, next) => {
     if (BIG_BODY_PATH.test(req.path)) return next();
     if (PROFILE_BODY_PATH.test(req.path)) return profileJson(req, res, next);
