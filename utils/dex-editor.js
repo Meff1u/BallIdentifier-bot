@@ -512,7 +512,7 @@ function restoreFrameArt({ dex, name, previousAlt = "", previousUntil = "", acto
 }
 
 /** Remove a collectible, its art, preview and hash. */
-function deleteEntry({ dex, name, actor = "owner" }) {
+function deleteEntry({ dex, name, actor = "owner", actorMention = null }) {
     checkDex(dex);
     const target = cleanName(name);
     return runExclusive(async () => {
