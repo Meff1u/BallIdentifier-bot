@@ -249,7 +249,7 @@ async function dexFiles(name, base) {
 }
 
 /** Removes a dex completely: its entry, arts, previews, data, hashes and icon. */
-async function deleteDex(name, { announce = true } = {}) {
+async function deleteDex(name, { announce = true, reason = "" } = {}) {
     let removed = 0;
     const result = await commitChange(async (list, incompleteNames, base) => {
         const index = list.findIndex((entry) => entry.name === name);
@@ -262,7 +262,7 @@ async function deleteDex(name, { announce = true } = {}) {
         return {
             files: paths.map((path) => ({ path, remove: true })),
             message: `Remove dex ${name} (${paths.length} files, website)`,
-            changelog: announce ? { type: "website", changes: [`${name} is no longer supported and was removed`] } : null,
+            changelog: announce ? { type: "website", changes: [`${name} is no longer supported and was removed${reason ? `. Reason: ${reason.replace(/[.!?\s]+$/, "")}.` : ""}`] } : null,
         };
     });
     return { ...result, removedFiles: removed };

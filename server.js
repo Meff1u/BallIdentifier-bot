@@ -966,9 +966,9 @@ app.post("/api/users/:userId/admin/dexes/update", apiLimiter, verifySignature, r
 
 app.post("/api/users/:userId/admin/dexes/delete", apiLimiter, verifySignature, requireOwner, async (req, res) => {
     try {
-        const { name, confirm, announce } = req.body || {};
+        const { name, confirm, announce, reason } = req.body || {};
         if (typeof name !== "string" || confirm !== name) return res.status(400).json({ error: "Type the dex name to confirm." });
-        const result = await dexes.deleteDex(name, { announce: announce !== false });
+        const result = await dexes.deleteDex(name, { announce: announce !== false, reason: typeof reason === "string" ? reason.trim().slice(0, 200) : "" });
         client?.log?.("SYSTEM", `🗑️ Owner deleted the dex ${name} (${result.removedFiles} files)`);
         res.status(200).json({ success: true, removedFiles: result.removedFiles, ...dexes.overview(client) });
     } catch (error) {
