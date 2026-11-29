@@ -27,6 +27,7 @@ const {
     cancelActiveSync,
     previewFastSync,
     confirmFastSync,
+    getCollectionCounts,
 } = require("./utils/ballsdex");
 const notifications = require("./utils/notifications");
 const collectorStore = require("./utils/collector-store");
@@ -667,6 +668,18 @@ app.get("/api/users/:userId/ballsdex/raws", apiLimiter, verifySignature, async (
         res.status(200).json({ available: true, lastSyncedAt: stored.lastSyncedAt, raws: computeRaws(stored.nonSpecial, rarityData) });
     } catch (error) {
         console.error("[API] Raws failed:", error.message);
+        res.status(503).json({ error: "Collection storage is unavailable right now." });
+    }
+});
+
+// Plain counts per ball and per special, from the last sync (the owner's trading agent)
+app.get("/api/users/:userId/ballsdex/counts", apiLimiter, verifySignature, async (req, res) => {
+    const { userId } = req.params;
+    if (!isLinked(userId)) return res.status(200).json({ available: false, reason: "NOT_LINKED" });
+    try {
+        res.status(200).json(await getCollectionCounts(userId, client?.rarities?.BD || {}));
+    } catch (error) {
+        console.error("[API] Counts failed:", error.message);
         res.status(503).json({ error: "Collection storage is unavailable right now." });
     }
 });

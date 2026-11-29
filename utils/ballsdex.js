@@ -856,6 +856,50 @@ async function countOwned(balls) {
     return counts;
 }
 
+/**
+ * Plain counts from the last sync, for the owner's trading agent: non-special copies per ball,
+ * special cards per "Special | Ball", and collector points per ball (Bronze/Silver/Gold at full value).
+ */
+async function getCollectionCounts(discordUserId, rarityData = {}) {
+    const stored = await getStoredCollection(discordUserId);
+    if (!stored) return { available: false, reason: "NO_DATA" };
+    if (!stored.instanceCounts) return { available: false, reason: "RESYNC" };
+
+    const idToName = {};
+    for (const [name, info] of Object.entries(rarityData || {})) if (info?.id !== undefined && info?.id !== null) idToName[info.id] = name;
+    for (const entry of stored.nonSpecial || []) if (entry.ballId !== null && entry.ballId !== undefined && entry.name) idToName[entry.ballId] = entry.name;
+
+    const database = await getDatabase();
+    const specials = {};
+    const specialsPerBall = {};
+    const records = database.collection("ballsdexSpecials").find({ user_id: String(discordUserId) }, { projection: { _id: 0, name: 1, special: 1 } });
+    for await (const record of records) {
+        const key = `${record.special} | ${record.name}`;
+        specials[key] = (specials[key] || 0) + 1;
+        specialsPerBall[record.name] = (specialsPerBall[record.name] || 0) + 1;
+    }
+
+    const normals = {};
+    const collectorPoints = {};
+    for (const [id, count] of Object.entries(stored.instanceCounts)) {
+        const name = idToName[id] || `#${id}`;
+        const plain = count - (specialsPerBall[name] || 0);
+        if (plain > 0) normals[name] = plain;
+        if (stored.ownedCounts?.[id]) collectorPoints[name] = stored.ownedCounts[id];
+    }
+
+    const sorted = (object) => Object.fromEntries(Object.entries(object).sort(([a], [b]) => a.localeCompare(b)));
+    return {
+        available: true,
+        lastSyncedAt: stored.lastSyncedAt,
+        source: stored.summary?.source || "api",
+        totalBalls: stored.ballCount ?? null,
+        normals: sorted(normals),
+        specials: sorted(specials),
+        collectorPoints: sorted(collectorPoints),
+    };
+}
+
 /*
  * Crafting (website: Ballsdex -> Crafting), from the last sync. Names are Ballsdex.json names / special names.
  *   ball recipe     the result is made from one of each ingredient ball (any instance)
@@ -2488,6 +2532,7 @@ module.exports = {
     getSavedApiKey,
     getStoredCollection,
     getCrafting,
+    getCollectionCounts,
     removeApiKey,
     syncCollection,
 };
