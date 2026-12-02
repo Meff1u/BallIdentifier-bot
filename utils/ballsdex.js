@@ -857,7 +857,7 @@ async function countOwned(balls) {
 }
 
 /**
- * Plain counts from the last sync, for the owner's trading agent: non-special copies per ball,
+ * Plain counts from the last sync: non-special copies per ball,
  * special cards per "Special | Ball", and collector points per ball (Bronze/Silver/Gold at full value).
  */
 async function getCollectionCounts(discordUserId, rarityData = {}) {
@@ -904,7 +904,7 @@ async function getCollectionCounts(discordUserId, rarityData = {}) {
  * Read-only Ballsdex API v2 passthrough.
  * Only GET paths on this list, with the player's own OAuth sign-in; rate limits are handled by ballsdexRequest.
  */
-const AGENT_API_PATHS = [
+const API_PASSTHROUGH_PATHS = [
     /^\/me$/,
     /^\/me\/(summary|completion|trades|balls)$/,
     /^\/players\/\d{17,20}$/,
@@ -918,15 +918,15 @@ const AGENT_API_PATHS = [
     /^\/(balls|specials)\/\d{1,6}$/,
     /^\/leaderboard$/,
 ];
-const AGENT_API_FETCH = { maxWaitMs: 10000, retries: 1, timeoutMs: 15000 };
+const API_PASSTHROUGH_FETCH = { maxWaitMs: 10000, retries: 1, timeoutMs: 15000 };
 
-function isAgentApiPath(path) {
-    return typeof path === "string" && path.length <= 80 && AGENT_API_PATHS.some((re) => re.test(path));
+function isPassthroughPath(path) {
+    return typeof path === "string" && path.length <= 80 && API_PASSTHROUGH_PATHS.some((re) => re.test(path));
 }
 
-async function agentApiRead(discordUserId, path, query = {}) {
-    if (!isAgentApiPath(path)) {
-        const error = new Error("This API path is not available to the agent.");
+async function apiPassthroughRead(discordUserId, path, query = {}) {
+    if (!isPassthroughPath(path)) {
+        const error = new Error("This API path is not on the allow-list.");
         error.status = 400;
         throw error;
     }
@@ -934,7 +934,7 @@ async function agentApiRead(discordUserId, path, query = {}) {
     for (const [key, value] of Object.entries(query || {}).slice(0, 12)) {
         if (/^[a-z_]{1,30}$/.test(key) && typeof value === "string" && value.length <= 100) clean[key] = value;
     }
-    return ballsdexRequest(credentialFor(discordUserId), path, clean, AGENT_API_FETCH);
+    return ballsdexRequest(credentialFor(discordUserId), path, clean, API_PASSTHROUGH_FETCH);
 }
 
 /*
@@ -2570,8 +2570,8 @@ module.exports = {
     getStoredCollection,
     getCrafting,
     getCollectionCounts,
-    agentApiRead,
-    isAgentApiPath,
+    apiPassthroughRead,
+    isPassthroughPath,
     removeApiKey,
     syncCollection,
 };
