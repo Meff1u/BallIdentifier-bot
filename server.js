@@ -28,6 +28,7 @@ const {
     previewFastSync,
     confirmFastSync,
     getCollectionCounts,
+    agentApiRead,
 } = require("./utils/ballsdex");
 const notifications = require("./utils/notifications");
 const collectorStore = require("./utils/collector-store");
@@ -672,7 +673,25 @@ app.get("/api/users/:userId/ballsdex/raws", apiLimiter, verifySignature, async (
     }
 });
 
-// Plain counts per ball and per special, from the last sync (the owner's trading agent)
+// Read-only Ballsdex API v2 passthrough (allow-listed GET paths only)
+app.get("/api/users/:userId/ballsdex/api", apiLimiter, verifySignature, async (req, res) => {
+    const { userId } = req.params;
+    const { path, ...query } = req.query;
+    if (!isLinked(userId)) return res.status(200).json({ available: false, reason: "NOT_LINKED" });
+    if (needsReconnect(userId)) return res.status(200).json({ available: false, reason: "RECONNECT" });
+    try {
+        const data = await agentApiRead(userId, String(path || ""), query);
+        res.status(200).json({ available: true, path, data });
+    } catch (error) {
+        if (error.status === 400) return res.status(400).json({ error: error.message });
+        if (error.status === 404) return res.status(404).json({ error: error.message || "Not found" });
+        if (error.status === 429) return res.status(429).json({ error: error.message, retryAfterSec: error.retryAfterSec ?? null });
+        if (!error.ballsdexApi) console.error("[API] Agent API read failed:", error.message);
+        res.status(503).json({ error: error.ballsdexApi || error.code === "RECONNECT" ? error.message : "Couldn't reach the Ballsdex API.", code: error.code || "UNAVAILABLE" });
+    }
+});
+
+// Plain counts per ball and per special, from the last sync
 app.get("/api/users/:userId/ballsdex/counts", apiLimiter, verifySignature, async (req, res) => {
     const { userId } = req.params;
     if (!isLinked(userId)) return res.status(200).json({ available: false, reason: "NOT_LINKED" });

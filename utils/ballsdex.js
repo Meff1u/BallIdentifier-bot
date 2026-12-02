@@ -901,6 +901,43 @@ async function getCollectionCounts(discordUserId, rarityData = {}) {
 }
 
 /*
+ * Read-only Ballsdex API v2 passthrough.
+ * Only GET paths on this list, with the player's own OAuth sign-in; rate limits are handled by ballsdexRequest.
+ */
+const AGENT_API_PATHS = [
+    /^\/me$/,
+    /^\/me\/(summary|completion|trades|balls)$/,
+    /^\/players\/\d{17,20}$/,
+    /^\/players\/\d{17,20}\/(balls|completion)$/,
+    /^\/trade-board$/,
+    /^\/trade-board\/\d{1,10}$/,
+    /^\/market\/(summary|specials)$/,
+    /^\/market\/specials\/\d{1,6}\/history$/,
+    /^\/market\/balls\/\d{1,6}\/history$/,
+    /^\/(balls|specials|regimes|economies)$/,
+    /^\/(balls|specials)\/\d{1,6}$/,
+    /^\/leaderboard$/,
+];
+const AGENT_API_FETCH = { maxWaitMs: 10000, retries: 1, timeoutMs: 15000 };
+
+function isAgentApiPath(path) {
+    return typeof path === "string" && path.length <= 80 && AGENT_API_PATHS.some((re) => re.test(path));
+}
+
+async function agentApiRead(discordUserId, path, query = {}) {
+    if (!isAgentApiPath(path)) {
+        const error = new Error("This API path is not available to the agent.");
+        error.status = 400;
+        throw error;
+    }
+    const clean = {};
+    for (const [key, value] of Object.entries(query || {}).slice(0, 12)) {
+        if (/^[a-z_]{1,30}$/.test(key) && typeof value === "string" && value.length <= 100) clean[key] = value;
+    }
+    return ballsdexRequest(credentialFor(discordUserId), path, clean, AGENT_API_FETCH);
+}
+
+/*
  * Crafting (website: Ballsdex -> Crafting), from the last sync. Names are Ballsdex.json names / special names.
  *   ball recipe     the result is made from one of each ingredient ball (any instance)
  *   special recipe  the result special is made from `requirements` (special x count) on the same ball
@@ -2533,6 +2570,8 @@ module.exports = {
     getStoredCollection,
     getCrafting,
     getCollectionCounts,
+    agentApiRead,
+    isAgentApiPath,
     removeApiKey,
     syncCollection,
 };
